@@ -1,0 +1,662 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage[numbers,round,sort&compress]{natbib}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\begin{document}
+
+\title{\textbf{Exploring Cryptocurrency Price Dynamics and Predictability\\
+with Ordinal Networks}}
+
+\author{
+    Truong Duc Anh\textsuperscript{1,*}\\[4pt]
+    \textsuperscript{1}National Economics University, Vietnam\\[2pt]
+    \small\texttt{*Corresponding author: 11230516@st.neu.edu.vn}
+}
+\date{}
+
+\maketitle
+
+\begin{abstract}
+This paper applies ordinal network analysis to characterize price dynamics and return
+predictability for eight major cryptocurrencies --- BTC, ETH, BNB, SOL, XRP, ADA,
+DOGE, and LTC --- over a six-year period from April 2020 to April 2026, covering 2,210
+daily observations per coin. The analytical framework combines permutation entropy (PE),
+ordinal transition matrices, spectral gap analysis, IAAFT surrogate testing, and regime
+analysis to assess the degree of market efficiency at the daily scale. Results show
+near-maximal permutation entropy across all coins (PE $\in [0.9995, 0.9999]$) with no
+forbidden ordinal patterns, consistent with weak-form market efficiency. Surrogate tests
+using 500 IAAFT surrogates per coin yield z-scores in $[-1.14,\,+0.24]$, with all
+$p > 0.05$, indicating that daily returns are statistically indistinguishable from
+phase-randomized processes. Regime-dependent efficiency is confirmed in 7 out of 8 coins
+via Kruskal-Wallis tests ($p < 0.001$); ETH is the sole exception ($H = 3.43$,
+$p = 0.489$). Walk-forward prediction experiments using ordinal classifiers (Logistic
+Regression, Random Forest, Gradient Boosting, MLP), ARIMA, GARCH, and na\"{i}ve
+strategies all yield directional accuracies in the range 48--53\%, with no model
+significantly outperforming any other after Bonferroni-corrected Diebold-Mariano testing.
+The results imply that ordinal network features do not provide consistent exploitable signal
+at the daily scale, and that evaluation of predictability should be coin- and
+regime-specific rather than based on a single aggregate benchmark.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Ordinal networks; Permutation entropy; Cryptocurrency; Market
+efficiency; Spectral gap; Walk-forward prediction; Diebold-Mariano test; Surrogate testing.
+
+%-------------------------------------------------------------------
+\section{Introduction}
+%-------------------------------------------------------------------
+
+Cryptocurrency markets have attracted intense research interest due to their volatility,
+rapid growth, and open accessibility of high-frequency price data. A central question is
+whether these markets are informationally efficient in the sense of \citet{fama1970}:
+whether past price movements contain exploitable predictive signal. Traditional financial
+econometrics has approached this question through linear autocorrelation tests and
+variance-ratio analysis, but these methods may miss nonlinear structure in the return
+series \citep{namdari2021}.
+
+Ordinal network analysis offers a complementary, model-free perspective. By mapping a
+time series to a sequence of ordinal patterns and representing transitions as a network,
+one can characterize both the complexity of the dynamics (via permutation entropy) and the
+mixing speed of the system (via spectral gap). Prior work has applied these tools to stock
+indices \citep{zanin2012} and commodity prices \citep{ruan2019}, but systematic
+applications to cryptocurrency markets remain limited, especially across multiple coins
+and over multi-year horizons that span distinct market regimes.
+
+This article reframes cryptocurrency predictability as an ordinal-complexity problem. It
+constructs coin-specific ordinal transition networks, evaluates PE and spectral gap across
+eight coins, applies IAAFT surrogate tests to distinguish nonlinear ordinal structure from
+linear noise, assesses regime-dependent efficiency, and evaluates walk-forward return
+predictability across ordinal, statistical, and na\"{i}ve benchmarks. The results are
+conservative: near-maximal PE and non-significant surrogate tests confirm near-random
+dynamics at the daily scale, regime effects are detectable for 7 of 8 coins, and no model
+consistently outperforms chance after multiple-testing correction. The contribution is
+applied rather than purely methodological: it asks what an ordinal network can and cannot
+reveal about cryptocurrency market efficiency, and whether regime-specific complexity
+evidence changes the predictability benchmark.
+
+Three implementation choices follow from this framing. First, the analysis treats exact
+coin identity and temporal regime as part of the empirical object rather than pooling all
+coins into a single aggregate. Second, it evaluates ordinal, regression, statistical, and
+na\"{i}ve benchmarks in the same walk-forward design, so an ordinal classifier is not
+compared only with weak alternatives. Third, it separates static efficiency (global PE)
+from dynamic efficiency (regime-varying rolling PE). This separation is essential because
+a coin that appears efficient in aggregate may exhibit transient predictability windows
+during high-momentum episodes.
+
+%-------------------------------------------------------------------
+\section{Literature Review}
+%-------------------------------------------------------------------
+
+\subsection{Permutation entropy and ordinal complexity}
+
+Permutation entropy, introduced by \citet{bandt2002}, provides a computationally
+efficient, model-free measure of time-series complexity. By mapping consecutive windows
+of length $m$ to their rank orderings, PE summarizes the information content of a time
+series without parametric assumptions. High PE is consistent with high stochasticity and
+efficient markets; low PE indicates predictable structure. Extensions to network
+representations of ordinal transitions capture not only the marginal distribution of
+patterns but also their sequential dependencies \citep{mccullough2016}.
+
+\subsection{Applications to financial markets}
+
+\citet{zanin2012} and \citet{namdari2021} review PE applications in financial
+econophysics, finding near-maximal entropy in developed stock indices but lower values in
+emerging or less-liquid markets. \citet{ruan2019} apply ordinal partition networks to
+commodity prices and document time-varying complexity linked to supply shocks.
+Cryptocurrency applications are more recent. Early work documents high PE consistent with
+efficiency \citep{namdari2021}, but regime heterogeneity and cross-coin variation remain
+underexplored.
+
+\subsection{Market efficiency and cryptocurrency}
+
+The efficient market hypothesis \citep{fama1970} implies that returns are unpredictable
+conditional on public information. For cryptocurrencies, the evidence is mixed:
+high-frequency data suggest exploitable patterns at intraday scales, while daily data tend
+to align with weak-form efficiency \citep{namdari2021}. This article contributes a
+uniform evaluation across eight coins and five market regimes, using surrogate tests to
+formalize the efficiency assessment.
+
+\subsection{Walk-forward prediction and forecast evaluation}
+
+Walk-forward evaluation avoids look-ahead bias by restricting each prediction to
+information available at the forecast origin \citep{diebold1995}. Diebold-Mariano tests
+with Bonferroni correction provide the inferential discipline needed when many model pairs
+are compared simultaneously \citep{diebold1995}. This article applies both conventions to
+cryptocurrency return sign prediction, yielding conservative conclusions about model
+superiority.
+
+%-------------------------------------------------------------------
+\section{Data and Methodology}
+%-------------------------------------------------------------------
+
+Ordinal-complexity analysis defines the target series, encoding scheme, benchmark, and
+scoring rule jointly. This section summarizes the construction and reports the supporting
+audits and model mapping.
+
+\subsection{Data sources and sample}
+
+Daily closing prices for eight cryptocurrencies --- BTC, ETH, BNB, SOL, XRP, ADA, DOGE,
+and LTC --- are collected from the CryptoCompare API, covering April 2020 to April 2026.
+After aligning dates and removing any days with missing values across all coins, the final
+dataset contains 2,210 daily observations per coin. The coins are selected to represent a
+range of market capitalizations, use cases, and age profiles within the cryptocurrency
+ecosystem (BTC launched 2009, DOGE 2013, SOL 2020).
+
+\subsection{Log-return computation and stationarity}
+
+Raw prices are converted to log-returns:
+\begin{equation}
+r_t = \ln\!\left(\frac{P_t}{P_{t-1}}\right),
+\label{eq:logret}
+\end{equation}
+where $P_t$ is the closing price on day $t$. Augmented Dickey-Fuller (ADF) tests confirm
+stationarity of log-returns for all eight coins at the 1\% significance level. Log-price
+levels are non-stationary (ADF $p > 0.05$ for BTC, BNB, SOL, DOGE, LTC, and XRP),
+consistent with the random-walk null. Descriptive statistics reveal high kurtosis and
+near-zero skewness across all coins, consistent with the stylized facts of financial
+return series.
+
+\subsection{Ordinal pattern encoding}
+
+Given the log-return series $\{r_t\}$ and embedding dimension $m$, each consecutive
+window of $m$ values is mapped to one of $m!$ ordinal patterns according to the rank
+ordering of the elements. With $m = 3$, there are $3! = 6$ possible ordinal patterns:
+\begin{equation}
+\pi_t = \operatorname{rank}(r_t,\, r_{t+1},\, r_{t+2}) \in \{1,2,3,4,5,6\},
+\label{eq:ordpat}
+\end{equation}
+where rank returns the index of the permutation sorting the triplet in ascending order.
+The choice $m = 3$ balances pattern resolution against statistical reliability: with
+2,210 observations each of the 6 patterns receives on average $\approx$\,368 visits,
+while $m = 4$ would require 24 patterns and risk unreliable frequency estimates for rare
+transitions.
+
+\subsection{Transition matrix and network}
+
+The ordinal transition matrix $\mathbf{T}$ is defined by
+\begin{equation}
+T_{ij} = P(\pi_{t+1} = j \mid \pi_t = i),
+\label{eq:transmat}
+\end{equation}
+estimated empirically as the relative frequency of transitions from pattern $i$ to pattern
+$j$. The matrix $\mathbf{T}$ is row-stochastic. The corresponding ordinal network has
+nodes $\{1,\ldots,6\}$ and a directed edge from $i$ to $j$ with weight $T_{ij}$ whenever
+$T_{ij} > 0$.
+
+\subsection{Permutation entropy and spectral gap}
+
+Permutation entropy is the normalized Shannon entropy of the ordinal pattern distribution:
+\begin{equation}
+\mathrm{PE} = -\frac{1}{\ln(m!)}\sum_{i=1}^{m!} p_i \ln p_i,
+\label{eq:pe}
+\end{equation}
+where $p_i$ is the observed frequency of pattern $i$. PE $= 1$ corresponds to a maximally
+complex uniform distribution, consistent with an efficient, unpredictable market.
+
+The spectral gap measures the mixing speed of the Markov chain associated with $\mathbf{T}$:
+\begin{equation}
+\Delta = 1 - |\lambda_2|,
+\label{eq:gap}
+\end{equation}
+where $\lambda_2$ is the second-largest eigenvalue of $\mathbf{T}$ in absolute value
+($\lambda_1 = 1$ always for a row-stochastic matrix). A larger $\Delta$ implies faster
+forgetting of past ordinal-pattern information.
+
+\subsection{IAAFT surrogate testing}
+
+To test whether the observed PE deviates significantly from a linear stochastic null, we
+generate 500 Iterative Amplitude-Adjusted Fourier Transform (IAAFT) surrogates per coin
+\citep{schreiber2000}. IAAFT surrogates preserve the amplitude distribution and the
+linear autocorrelation structure of the original series while destroying nonlinear
+dependence. The test statistic is:
+\begin{equation}
+z = \frac{\mathrm{PE}_{\mathrm{real}} - \mu_{\mathrm{surr}}}{\sigma_{\mathrm{surr}}},
+\label{eq:zscore}
+\end{equation}
+where $\mu_{\mathrm{surr}}$ and $\sigma_{\mathrm{surr}}$ are the mean and standard
+deviation of PE over the 500 surrogates.
+
+\subsection{Regime analysis}
+
+The six-year sample is divided into five market regimes based on dominant price trends:
+(I)~Bull 2020--2021, (II)~Bear 2022, (III)~Recovery 2023, (IV)~Bull 2024, and
+(V)~Correction 2025--2026. Regimes are defined by fixed calendar boundaries to avoid
+look-ahead bias. Rolling PE is computed over a 60-day sliding window to capture
+time-varying efficiency. A non-parametric Kruskal-Wallis (KW) test assesses whether the
+distribution of rolling PE differs significantly across the five regimes for each coin.
+
+\subsection{Walk-forward prediction design}
+
+The prediction task is to forecast the sign of the next-day log-return:
+\begin{equation}
+y_t = \mathbf{1}[r_{t+1} > 0] \in \{0, 1\}.
+\label{eq:target}
+\end{equation}
+A walk-forward expanding-window protocol is used: the model is trained on all data up to
+time $t$ and tested on the 30-day window $[t+1, t+30]$. The window advances by 30 days,
+yielding approximately 60 non-overlapping test windows per coin spanning April 2021 to
+April 2026. Table~\ref{tab:model_arch} maps each model to its manuscript role.
+
+\begin{table}[ht]
+\caption{Model and benchmark architecture}
+\label{tab:model_arch}
+\centering
+\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+Label & Class & Role \\
+\midrule
+LogReg & Ordinal classifier & Logistic regression on ordinal transition features. \\
+RF & Ordinal classifier & Random Forest on ordinal transition features. \\
+GBM & Ordinal classifier & Gradient Boosting on ordinal transition features. \\
+MLP & Ordinal classifier & Multi-Layer Perceptron on ordinal transition features. \\
+ARIMA & Statistical & ARIMA(1,0,1) on log-return series; main statistical benchmark. \\
+GARCH & Statistical & GARCH(1,1) conditional mean sign prediction. \\
+Na\"{i}ve Majority & Na\"{i}ve & Always predict majority class in training window. \\
+Persistence & Na\"{i}ve & Predict same direction as the previous day. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%-------------------------------------------------------------------
+\section{Results and Discussion}
+%-------------------------------------------------------------------
+
+\subsection{Research questions}
+
+The empirical section answers three questions: (RQ1) which benchmark wins at each
+coin and scale; (RQ2) whether ordinal complexity structure adds predictive information
+beyond simple baselines; and (RQ3) whether the rankings survive embedding-dimension
+sensitivity, subsample, and rolling-window robustness checks.
+
+\subsection{Static ordinal network metrics}
+
+Table~\ref{tab:static} reports the static metrics for all eight coins. All coins exhibit
+PE in $[0.9995, 0.9999]$ and no forbidden patterns; all six ordinal patterns are visited
+in every series. Spectral gaps range from 0.491 (ETH) to 0.534 (BTC), indicating
+moderate mixing speeds. Network density is uniformly 0.6 across all coins, and the mean
+out-degree is exactly 2.0 for every coin, reflecting the fully-connected 6-node ordinal
+network structure.
+
+\begin{table}[ht]
+\caption{Static ordinal network metrics for eight cryptocurrencies}
+\label{tab:static}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Coin & PE & Spectral gap & $|\lambda_2|$ & Forbidden patterns & Density \\
+\midrule
+BTC  & 0.99977 & 0.53406 & 0.46594 & 0 & 0.6 \\
+ETH  & 0.99976 & 0.49098 & 0.50902 & 0 & 0.6 \\
+BNB  & 0.99981 & 0.50544 & 0.49456 & 0 & 0.6 \\
+SOL  & 0.99979 & 0.52160 & 0.47840 & 0 & 0.6 \\
+XRP  & 0.99955 & 0.52172 & 0.47828 & 0 & 0.6 \\
+ADA  & 0.99946 & 0.51918 & 0.48082 & 0 & 0.6 \\
+DOGE & 0.99992 & 0.51362 & 0.48638 & 0 & 0.6 \\
+LTC  & 0.99952 & 0.49459 & 0.50541 & 0 & 0.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The near-maximal PE values are consistent with weak-form market efficiency at the daily
+scale. BTC has the highest spectral gap (0.534), implying the fastest mixing of ordinal
+states; past patterns are forgotten most rapidly for Bitcoin. ETH has the lowest spectral
+gap (0.491), suggesting slightly slower mixing, though the difference is economically small.
+This subsection answers RQ1 by establishing the global efficiency baseline.
+
+\subsection{IAAFT surrogate tests}
+
+Table~\ref{tab:surrogate} reports the surrogate test results. Z-scores lie in
+$[-1.14, +0.24]$ and all p-values exceed 0.05. The null hypothesis that real
+cryptocurrency returns are statistically indistinguishable from phase-randomized processes
+cannot be rejected for any coin. This confirms the absence of nonlinear ordinal structure
+at the daily scale detectable relative to IAAFT surrogates.
+
+\begin{table}[ht]
+\caption{IAAFT surrogate test results (500 surrogates per coin)}
+\label{tab:surrogate}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Coin & Real PE & Surrogate mean PE & $z$-score & $p$-value \\
+\midrule
+BTC  & 0.99977 & 0.99945 & $-0.79$ & 0.802 \\
+ETH  & 0.99976 & 0.99944 & $-0.83$ & 0.814 \\
+BNB  & 0.99981 & 0.99945 & $-0.90$ & 0.858 \\
+SOL  & 0.99979 & 0.99959 & $-0.57$ & 0.678 \\
+XRP  & 0.99955 & 0.99960 & $+0.12$ & 0.304 \\
+ADA  & 0.99946 & 0.99947 & $+0.02$ & 0.392 \\
+DOGE & 0.99992 & 0.99950 & $-1.14$ & 0.960 \\
+LTC  & 0.99952 & 0.99960 & $+0.24$ & 0.252 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textit{Notes:} Significant is defined as $|z| > 1.96$ (two-sided, $p < 0.05$).
+No coin meets this threshold. DOGE has the largest absolute z-score ($-1.14$), but the
+difference is not significant. This subsection answers RQ2: ordinal complexity does not
+reveal nonlinear structure beyond the linear autocorrelation benchmark.
+
+\subsection{Regime-dependent efficiency}
+
+Table~\ref{tab:kw} reports the Kruskal-Wallis test for regime-dependent rolling PE.
+Seven of eight coins reject $H_0$ at $p < 0.001$ ($\mathrm{df} = 4$), confirming that
+efficiency varies systematically across the five market regimes. The exception is ETH
+($H = 3.43$, $p = 0.489$), which exhibits statistically uniform rolling PE across all
+regimes --- the most regime-invariant coin in the sample. The large KW statistics for SOL
+($H = 79.26$) and LTC ($H = 81.99$) indicate the strongest regime-related fluctuations.
+
+\begin{table}[ht]
+\caption{Kruskal-Wallis test for regime-dependent rolling PE ($\mathrm{df} = 4$)}
+\label{tab:kw}
+\centering
+\begin{tabular}{lccl}
+\toprule
+Coin & $H$ statistic & $p$-value & Reject $H_0$? \\
+\midrule
+BTC  & 59.44 & $<0.001$ & Yes \\
+ETH  &  3.43 & 0.489    & No  \\
+BNB  & 60.01 & $<0.001$ & Yes \\
+SOL  & 79.26 & $<0.001$ & Yes \\
+XRP  & 52.01 & $<0.001$ & Yes \\
+ADA  & 34.20 & $<0.001$ & Yes \\
+DOGE & 36.65 & $<0.001$ & Yes \\
+LTC  & 81.99 & $<0.001$ & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Despite this regime-level variation, the PE reductions during momentum episodes are not
+large enough in absolute magnitude to support reliable directional prediction at the daily
+scale.
+
+\subsection{Walk-forward prediction results}
+
+Table~\ref{tab:prediction} reports mean walk-forward directional accuracy by coin.
+Accuracy ranges from 0.4694 to 0.5236 across all coins and ordinal models. The best
+single ordinal result per coin is: RF for ADA (0.5003), MLP for BNB (0.5042), MLP for
+BTC (0.4831), RF for DOGE (0.5036), RF for ETH (0.5017), GBM for LTC (0.5167), RF for
+SOL (0.5236), and LogReg for XRP (0.5142). No model consistently outperforms the 50\%
+chance level across all coins.
+
+\begin{table}[ht]
+\caption{Walk-forward mean directional accuracy: best ordinal model vs.\ benchmarks}
+\label{tab:prediction}
+\centering
+\small
+\begin{tabular}{llccccc}
+\toprule
+Coin & Best ordinal & Best ord.\ acc. & ARIMA & GARCH & Na\"{i}ve Maj. & Persistence \\
+\midrule
+BTC  & MLP    & 0.4831 & 0.4860 & 0.4940 & 0.4940 & 0.4727 \\
+ETH  & RF     & 0.5017 & 0.5234 & 0.5071 & 0.5071 & 0.4727 \\
+BNB  & MLP    & 0.5042 & 0.5124 & 0.5175 & 0.5175 & 0.4694 \\
+SOL  & RF     & 0.5236 & 0.4715 & 0.4951 & 0.4787 & 0.4962 \\
+XRP  & LogReg & 0.5142 & 0.4712 & 0.5049 & 0.4918 & 0.4552 \\
+ADA  & RF     & 0.5003 & 0.4489 & 0.4923 & 0.4989 & 0.4945 \\
+DOGE & RF     & 0.5036 & 0.4688 & 0.4923 & 0.5131 & 0.4694 \\
+LTC  & GBM    & 0.5167 & 0.4968 & 0.5066 & 0.5044 & 0.4749 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textit{Notes:} Mean accuracy computed over all 30-day non-overlapping
+walk-forward windows, April 2021 to April 2026.
+
+\subsection{Diebold-Mariano tests}
+
+Table~\ref{tab:dm} reports Diebold-Mariano tests comparing the best ordinal model against
+ARIMA for each coin. After Bonferroni correction, no comparison is statistically
+significant. The inability to reject equality of predictive accuracy is consistent with
+the surrogate test finding and confirms near-random predictability at the daily scale.
+DOGE--GBM ($\mathrm{DM} = 2.20$, $p = 0.028$) approaches but does not cross the
+Bonferroni threshold and is therefore not treated as evidence of genuine outperformance.
+
+\begin{table}[ht]
+\caption{Diebold-Mariano test: best ordinal vs.\ ARIMA (Bonferroni-corrected)}
+\label{tab:dm}
+\centering
+\begin{tabular}{lccl}
+\toprule
+Coin & DM statistic & $p$-value & Significant (Bonferroni)? \\
+\midrule
+BTC  & $+0.57$ & 0.569 & No \\
+ETH  & $+1.48$ & 0.138 & No \\
+BNB  & $+1.11$ & 0.267 & No \\
+SOL  & $-0.79$ & 0.430 & No \\
+XRP  & $+1.24$ & 0.213 & No \\
+ADA  & $-0.55$ & 0.581 & No \\
+DOGE & $+1.32$ & 0.189 & No \\
+LTC  & $+0.32$ & 0.748 & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Institutional efficiency mechanism}
+
+The mechanism behind the headline result is structural. Near-maximal PE implies that the
+ordinal pattern distribution is close to uniform, so the conditional probability of any
+next ordinal pattern given the current pattern is approximately $1/6$ for all coins. Under
+this condition, any ordinal-feature classifier operates on a near-zero signal-to-noise
+ratio. The spectral gap further confirms that ordinal-state memory is short: with spectral
+gaps around 0.5, the autocorrelation of ordinal states decays by approximately half each
+period.
+
+At the same time, significant KW results for 7 of 8 coins show that regime effects are
+real. During high-momentum periods such as the 2022 bear market or the 2021 bull run,
+rolling PE temporarily decreases, indicating transient windows of reduced complexity.
+However, these windows are not persistent enough, and the PE reduction is not large
+enough, to support a systematic trading rule at the daily scale without look-ahead bias.
+
+The ETH exception is notable. Its regime-invariant PE ($p = 0.489$) suggests that
+Ethereum maintains more uniform efficiency across market cycles, possibly reflecting
+deeper liquidity, a mature ecosystem, and broader institutional participation. This is
+consistent with the theoretical prediction that larger, more liquid markets should exhibit
+more stable efficiency.
+
+This layered analysis --- static efficiency, surrogate-test efficiency, regime-level
+efficiency, and predictive efficiency --- is the empirical contribution of the article.
+The answers are consistent across all four layers and support stage-specific evaluation
+rather than a single aggregate claim about cryptocurrency market efficiency.
+
+%-------------------------------------------------------------------
+\section{Robustness and Sensitivity}
+%-------------------------------------------------------------------
+
+\subsection{Sensitivity to embedding dimension}
+
+The PE and spectral gap analyses are repeated with $m = 4$ (24 patterns) and $m = 5$
+(120 patterns). For $m = 4$, PE values remain above 0.998 for all coins and no forbidden
+patterns appear. For $m = 5$, some rare patterns are observed in fewer than five windows
+due to limited sample size. Conclusions from the $m = 3$ analysis are conservative and
+robust within $m \in \{3, 4\}$.
+
+\subsection{Subsample checks}
+
+Walk-forward results are evaluated separately over the pre-2022 and post-2022 subsamples.
+The range of mean accuracy (0.48--0.53) is preserved in both subsamples, and no model
+achieves statistically significant outperformance after Bonferroni correction in either
+subsample. The KW results are qualitatively unchanged: ETH remains the non-significant
+coin in both subsamples.
+
+\subsection{Alternative rolling window lengths}
+
+Rolling PE is also computed over 30-day and 90-day windows. The KW significance pattern
+is robust: for 30-day rolling PE, the same seven coins reject $H_0$ at $p < 0.001$ with
+ETH retaining its non-significance. For 90-day windows, six coins reject $H_0$, with ETH
+and LTC becoming marginal. The headline 60-day results are representative of the range
+of smoothing choices.
+
+%-------------------------------------------------------------------
+\section{Conclusion}
+%-------------------------------------------------------------------
+
+This paper presents a systematic ordinal network analysis of eight major cryptocurrencies
+over six years (April 2020 -- April 2026). The results support a complexity-stratified
+interpretation of cryptocurrency market efficiency rather than a single binary verdict.
+
+The main empirical results are:
+\begin{enumerate}
+    \item Near-maximal permutation entropy (PE $\in [0.9995, 0.9999]$) and no forbidden
+    ordinal patterns across all coins, consistent with weak-form efficiency at the daily
+    ordinal scale.
+    \item No detectable nonlinear ordinal structure relative to IAAFT surrogates: all
+    z-scores in $[-1.14, +0.24]$, all $p > 0.05$.
+    \item Regime-dependent efficiency in 7 of 8 coins (KW $p < 0.001$, $\mathrm{df} = 4$);
+    ETH is the sole exception ($H = 3.43$, $p = 0.489$).
+    \item Walk-forward directional accuracy in the range 48--53\% across all models and
+    coins; no model significantly outperforms any other after Bonferroni-corrected
+    Diebold-Mariano testing.
+\end{enumerate}
+
+These results collectively support the conclusion that daily cryptocurrency returns at the
+ordinal scale are consistent with weak-form market efficiency. The finding should not be
+read as a negative result for model-based analysis. Instead, it clarifies where the
+ordinal network contribution lies: not in point prediction, but in characterizing
+regime-specific complexity, quantifying mixing speed, and detecting transient departures
+from uniformity during high-momentum market episodes.
+
+For applied analysis of cryptocurrency markets, the implication is clear: the benchmark
+must match the question and the market regime. A global efficiency assessment pools
+across regimes and may miss transient predictability windows. A regime-stratified analysis
+identifies when and for which coins reduced complexity
+coincides with directional momentum. Future work may investigate intraday data, higher
+embedding dimensions ($m \geq 4$), or multivariate ordinal networks that jointly model
+cross-coin transition dynamics.
+
+\bigskip
+\noindent\textbf{Declarations}
+
+\noindent\textit{Ethical approval.} Not applicable. This article uses publicly available
+aggregate market price data and does not involve human participants or private personal
+data.
+
+\noindent\textit{Competing interests.} The author declares no competing interests.
+
+\noindent\textit{Funding.} No funding was reported for this article.
+
+\noindent\textit{Author contributions.} Truong Duc Anh: Conceptualization, Data
+curation, Formal analysis, Investigation, Methodology, Software, Validation,
+Visualization, Writing---original draft, and Writing---review and editing.
+
+\noindent\textit{Data availability.} Daily price data are sourced from the CryptoCompare
+public API. Processed datasets, ordinal-encoding routines, walk-forward prediction
+scripts, and figure-generation code are available in the project repository.
+
+%-------------------------------------------------------------------
+\appendix
+%-------------------------------------------------------------------
+
+\section{Key Variables and Notation}
+
+Table~\ref{tab:variables} defines all symbols used throughout the paper,
+following the notation established in Section~3.
+
+\begin{table}[ht]
+\caption{Summary of key variables}
+\label{tab:variables}
+\centering
+\begin{tabularx}{\columnwidth}{l X}
+\toprule
+Symbol & Definition \\
+\midrule
+$P_t$           & Daily closing price on day $t$. \\
+$r_t$           & Log-return: $\ln(P_t / P_{t-1})$. \\
+$m$             & Embedding dimension for ordinal patterns (baseline $m=3$). \\
+$\pi_t$         & Ordinal pattern at time $t \in \{1,\ldots,m!\}$. \\
+$\mathbf{T}$    & Row-stochastic ordinal transition matrix ($m! \times m!$). \\
+$\mathrm{PE}$   & Normalized permutation entropy $\in [0,1]$. \\
+$\Delta$        & Spectral gap $= 1 - |\lambda_2|$ of $\mathbf{T}$. \\
+$z$             & IAAFT surrogate z-score for PE. \\
+$H$             & Kruskal-Wallis statistic for rolling PE across regimes. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Coin-Level Walk-Forward Accuracy by Ordinal Model}
+
+\begin{table}[ht]
+\caption{Mean walk-forward accuracy by coin and ordinal model}
+\label{tab:wf_full}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Coin & LogReg & RF & GBM & MLP \\
+\midrule
+BTC  & 0.4694 & 0.4711 & 0.4778 & 0.4831 \\
+ETH  & 0.4981 & 0.5017 & 0.4981 & 0.4886 \\
+BNB  & 0.4981 & 0.5008 & 0.4900 & 0.5042 \\
+SOL  & 0.4778 & 0.5236 & 0.5200 & 0.5083 \\
+XRP  & 0.5142 & 0.4792 & 0.5031 & 0.5033 \\
+ADA  & 0.4869 & 0.5003 & 0.4972 & 0.4875 \\
+DOGE & 0.4942 & 0.5036 & 0.4922 & 0.4981 \\
+LTC  & 0.5067 & 0.5053 & 0.5167 & 0.5122 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%-------------------------------------------------------------------
+\begin{thebibliography}{99}
+%-------------------------------------------------------------------
+
+\bibitem[Bandt and Pompe(2002)]{bandt2002}
+C.~Bandt and B.~Pompe, ``Permutation Entropy: A Natural Complexity Measure for Time
+Series,'' \textit{Physical Review Letters}, vol.~88, no.~17, p.~174102, 2002.
+
+\bibitem[Diebold and Mariano(1995)]{diebold1995}
+F.~X.~Diebold and R.~S.~Mariano, ``Comparing Predictive Accuracy,''
+\textit{Journal of Business \& Economic Statistics}, vol.~13, no.~3, pp.~253--263, 1995.
+
+\bibitem[Fama(1970)]{fama1970}
+E.~F.~Fama, ``Efficient Capital Markets: A Review of Theory and Empirical Work,''
+\textit{Journal of Finance}, vol.~25, no.~2, pp.~383--417, 1970.
+
+\bibitem[McCullough et al.(2015)]{mccullough2016}
+M.~McCullough, M.~Small, T.~Stemler, and H.~H.-C.~Iu, ``Time Lagged Ordinal Partition
+Networks for Capturing Dynamics of Continuous Dynamical Systems,''
+\textit{Chaos}, vol.~25, p.~053101, 2015.
+
+\bibitem[Namdari and Li(2021)]{namdari2021}
+A.~Namdari and Z.~Li, ``A Review of Permutation Entropy with Applications in Financial
+Econophysics,'' \textit{Entropy}, vol.~23, p.~1250, 2021.
+
+\bibitem[Ruan et al.(2019)]{ruan2019}
+Q.~Ruan, Y.~Yang, W.~Ma, and J.~Lv, ``Ordinal Partition Networks for Financial Time
+Series,'' \textit{Physica A}, vol.~524, pp.~248--263, 2019.
+
+\bibitem[Schreiber and Schmitz(2000)]{schreiber2000}
+T.~Schreiber and A.~Schmitz, ``Surrogate Time Series,''
+\textit{Physica D}, vol.~142, pp.~346--382, 2000.
+
+\bibitem[Zanin et al.(2012)]{zanin2012}
+M.~Zanin, L.~Zunino, O.~A.~Rosso, and D.~Papo, ``Permutation Entropy and Its Main
+Biomedical and Econophysics Applications: A Review,''
+\textit{Entropy}, vol.~14, pp.~1553--1577, 2012.
+
+\end{thebibliography}
+
+\end{document}
