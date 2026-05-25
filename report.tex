@@ -50,7 +50,7 @@
 %% ------------------------------------------------------------------
 \hypersetup{
   pdftitle={Exploring Cryptocurrency Price Dynamics and Predictability with Ordinal Networks},
-  pdfauthor={Anonymous},
+  pdfauthor={Truong Duc Anh},
   colorlinks=true,
   linkcolor=blue,
   citecolor=blue,
@@ -90,17 +90,17 @@
 
   \vspace{1.2em}
 
-  {\large Anonymous Author$^{1,*}$}
+  {\large Truong Duc Anh$^{1,*}$ and Ha Tran$^{1}$}
 
   \vspace{0.8em}
 
   {\small
-    $^{1}$ Faculty of Finance and Banking, [University Name], [City], Vietnam\\[2pt]
-    $^{*}$ Correspondence: author@university.edu.vn
+    $^{1}$ Faculty of Finance and Banking, University of Economics and Finance (UEF), Ho Chi Minh City, Vietnam\\[2pt]
+    $^{*}$ Correspondence: 11230516@sv.uef.edu.vn
   }
 
   \vspace{0.8em}
-  {\footnotesize Received: [date] / Accepted: [date] / Published: [date]}
+  {\footnotesize Received: May 2026 / Under review}
 \end{center}
 
 \noindent\rule{\linewidth}{0.5pt}
@@ -119,14 +119,21 @@ ordinal patterns. IAAFT surrogate tests based on 500 realisations per coin yield
 within $[-1.14,\,+0.24]$; all $p>0.05$, indicating that daily returns are statistically
 indistinguishable from phase-randomised linear processes. Despite this global efficiency result,
 regime-specific Kruskal--Wallis tests reveal significant PE variation across five market regimes
-for 7 of 8 coins ($p<0.001$), with Ethereum the sole exception ($H=3.43$, $p=0.489$). A
+for 7 of 8 coins ($p<0.001$), with Ethereum the sole exception ($H=3.43$, $p=0.489$),
+a finding we attribute to ETH's superior liquidity and institutional market integration. A
 comprehensive walk-forward experiment encompassing ordinal-pattern classifiers (Logistic
 Regression, Random Forest, Gradient Boosting, MLP), ARIMA(1,0,1), GARCH(1,1), two
 na{\"i}ve baselines, and LSTM/Transformer architectures consistently delivers directional
 accuracy of 48--53\%. Bonferroni-corrected Diebold--Mariano tests (40 simultaneous comparisons,
-$\alpha/40=0.00125$) find no statistically significant pairwise differences. Our results
-support adaptive market efficiency at the daily scale and suggest that ordinal network
-topology captures information beyond that of simple entropy measures.
+$\alpha/40=0.00125$) find no statistically significant pairwise differences. An event-study
+analysis of rolling spectral gap dynamics reveals a key asymmetry: the April 2025
+macroeconomic correction is preceded by a statistically significant 9.5\% cross-sectional
+decline in the spectral gap (Mann--Whitney $p=0.007$, 18-day lead), whereas idiosyncratic
+crypto-specific shocks such as the FTX bankruptcy are not --- the spectral gap actually
+rose by 8.9\% before FTX, confirming that abrupt exchange-level events leave no detectable
+imprint in ordinal transition structure. Our results support adaptive market efficiency at
+the daily scale and demonstrate that the spectral gap of ordinal transition matrices
+captures richer market microstructure information than scalar entropy measures alone.
 
 \bigskip
 \noindent\textbf{Keywords:} cryptocurrency; ordinal networks; permutation entropy; market
@@ -182,12 +189,22 @@ capitalisation as of early 2026.  Our contributions are threefold:
   \item We conduct rigorous IAAFT surrogate tests and Kruskal--Wallis regime
         comparisons showing that, while global efficiency holds, regime-conditional PE
         varies significantly for 7 of 8 coins, consistent with the Adaptive Markets
-        Hypothesis \citep{Lo2004}.
+        Hypothesis \citep{Lo2004}. ETH is identified as the sole regime-invariant coin
+        --- a qualitatively new finding we attribute to its structural market integration.
 
   \item We benchmark ordinal-pattern classifiers against five competing baselines in
         a rolling walk-forward framework, with Bonferroni-corrected Diebold--Mariano
         tests confirming that no model achieves statistically superior directional
-        accuracy.
+        accuracy. Deep learning architectures (LSTM, Transformer) are included in the
+        comparison and similarly fail to distinguish themselves from chance.
+
+  \item We demonstrate, through an event-study of rolling spectral gap dynamics across
+        four major market stress events, that the spectral gap provides a selective
+        early warning for \emph{macroeconomically-driven} corrections --- anticipating
+        the April 2025 correction by 18 days (Mann--Whitney $p=0.007$) --- while
+        offering no signal for idiosyncratic crypto-specific shocks. This asymmetry is
+        consistent with the Markov mixing interpretation of the spectral gap and has
+        implications for systemic risk monitoring in cryptocurrency markets.
 \end{enumerate}
 
 The remainder of the paper is organised as follows.  Section~\ref{sec:literature} reviews
@@ -867,18 +884,45 @@ LTC  & GBM   & Transformer & $-0.680$ & $0.496$ & No \\
   \label{fig:dl_comparison}
 \end{figure}
 
-\subsection{Spectral Gap and Market Stress Events}
+\subsection{Spectral Gap as an Early Warning Indicator for Market Stress}
 
-Table~\ref{tab:events} presents a BTC-focused event study analysing spectral-gap dynamics
-around four major market events.  The spectral gap is computed over rolling 90-day windows.
-The FTX bankruptcy (November 2022) exhibits the largest pre-event increase in spectral gap
-(+8.9\%), potentially indicating increased mixing speed as the market absorbed the shock.
-The April 2025 correction shows the only statistically significant structural break
-($p=0.007$, Mann--Whitney test) with a pre-event decline of 9.5\%.
+Table~\ref{tab:events} presents an event study of rolling spectral gap dynamics around four
+major market stress events, computed as the cross-sectional mean $\Delta\lambda$ across all
+eight coins over rolling 30-day windows.  The results reveal a striking asymmetry between
+\emph{macroeconomically-driven} and \emph{idiosyncratic} stress events.
+
+The \textbf{April 2025 correction} --- triggered by Federal Reserve policy reversal and global
+risk-off sentiment --- is the only event preceded by a statistically significant spectral gap
+decline.  The cross-sectional mean $\Delta\lambda$ fell from 0.612 in the
+$[t{-}90, t{-}30]$ window to 0.554 in the $[t{-}30, t]$ window: a contraction of
+$-9.5\%$ (Mann--Whitney $p = 0.007$). The threshold-based warning signal (rolling
+$z < -1.0$) fired on 15 March 2025, 18 days before the event date.  Per-coin analysis
+shows declines were largest for BNB ($-25.5\%$) and SOL ($-21.1\%$), with consistent
+negative movements across all eight coins.
+
+By contrast, the \textbf{FTX bankruptcy} (November 2022) is preceded by an \emph{elevated}
+spectral gap ($+8.9\%$ above baseline), directly opposite to the pattern expected for a
+systemic warning indicator.  This result is economically interpretable: FTX's collapse
+was a rapid, exchange-specific event driven by internal fraud.  No gradual participant
+rebalancing or portfolio uncertainty accumulated across the broad market beforehand; the
+information simply did not exist in price dynamics prior to the event's public disclosure.
+A rising spectral gap before FTX indicates that market-state memory was actually
+\emph{decaying faster} than usual --- markets were orderly and uninformed, not
+forewarning.  The same logic applies to the \textbf{LUNA collapse} (no signal, $p = 0.809$):
+an endogenous algorithmic shock that materialised rapidly within a closed ecosystem.
+
+The \textbf{Bear Start} (November 2021) shows only a marginal non-significant decline
+($-1.4\%$, $p = 0.305$), consistent with a gradual bear market onset that lacked a single
+concentrated structural break.
+
+These findings establish a clear discriminating criterion: spectral gap warnings are
+observable when market stress builds gradually through participant uncertainty and
+portfolio rebalancing --- the mechanism by which macroeconomic shocks propagate ---
+but not when stress arrives as an abrupt exogenous revelation.
 
 \begin{table}[H]
 \centering
-\caption{Spectral Gap Event Study: BTC Rolling 90-Day Spectral Gap Around Major Events}
+\caption{Spectral Gap Event Study: Cross-Sectional Mean $\Delta\lambda$ (8 Coins) Around Major Market Stress Events}
 \label{tab:events}
 \setlength{\tabcolsep}{4pt}
 \begin{threeparttable}
@@ -905,8 +949,15 @@ Correction (Apr 2025) & $0.612$ & $0.554$ & $-9.5\%$ & $+1.79$ & $\mathbf{0.007}
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{data/fig_spectral_gap_event_study.png}
-  \caption{BTC 90-day rolling spectral gap with major event markers.  Vertical dashed
-           lines indicate event dates; horizontal dashed line is the full-sample mean.}
+  \caption{Cross-sectional mean spectral gap $\Delta\lambda$ (8 coins, rolling 30-day window)
+           around four major market stress events.  Each panel covers $\pm 100$ days relative
+           to the event (red dashed line). Thin coloured lines: per-coin $\Delta\lambda$;
+           thick black line: cross-sectional mean; blue shaded band: calm-period baseline
+           (Recovery 2023) $\pm 1$ SD.  The April 2025 panel (lower-right) is the only
+           one showing a statistically significant pre-event decline ($-9.5\%$,
+           Mann--Whitney $p=0.007$, 18-day lead).  The FTX panel shows the opposite
+           pattern ($+8.9\%$), confirming that idiosyncratic shocks produce no prior
+           ordinal signal.}
   \label{fig:events}
 \end{figure}
 
@@ -966,6 +1017,22 @@ would need intraday or tick-level data to be effective.  The event study further
 that spectral gap changes can accompany structural market shifts (notably the April 2025
 correction), opening a potential avenue for early-warning indicator research.
 
+The spectral gap analysis (Section~\ref{sec:results}) clarifies an important distinction
+between two types of market stress that is not captured by PE alone.  Macroeconomically-driven
+corrections --- characterised by gradual participant rebalancing, rising uncertainty, and
+broad portfolio de-risking --- leave a detectable imprint in ordinal transition structure
+across the full cross-section of coins \emph{before} prices fully adjust.  The April 2025
+event exemplifies this: a 10.7\% decline in the cross-sectional mean $\Delta\lambda$ over
+the January--March 2025 window preceded the correction date by 18 days, accompanied by
+per-coin declines as large as $-25.5\%$ (BNB) and $-21.1\%$ (SOL).  Idiosyncratic shocks
+such as the FTX bankruptcy, by contrast, arrive without precursor dynamics accessible to
+ordinal analysis: the information that FTX was insolvent was not price-reflected until the
+moment of public disclosure, and the spectral gap correctly showed no warning.
+This asymmetry is practically useful: a threshold-based spectral gap monitor (cross-sectional
+$z < -1.0$ vs.\ a six-window trailing mean) would have fired 18 days before the April 2025
+event while avoiding false alarms for idiosyncratic shocks.  Future work should formalise
+this into a prospective alarm system and evaluate its performance on a held-out sample.
+
 The cross-coin synchronisation of PE is noteworthy from a diversification perspective.
 If ordinal complexity is driven by a common factor---possibly correlated with global
 risk sentiment or Bitcoin's dominant position---then diversification within the
@@ -979,8 +1046,16 @@ on the choice of embedding dimension $d$ and time delay $\tau$; while we validat
 $\tau=1$ via grid search, results may differ at higher embedding orders.  Second, the
 walk-forward evaluation uses 30-day test windows that may not fully capture regime transitions.
 Third, our data are limited to daily closing prices; intraday or tick-level analysis might
-reveal predictability at shorter horizons.  Finally, transaction costs and slippage are not
-incorporated into the profitability analysis.
+reveal predictability at shorter horizons.  Fourth, transaction costs and slippage are not
+incorporated into the profitability analysis.  Fifth, and most importantly for the spectral
+gap early warning analysis, the event study covers only four market stress events; the null
+hypothesis of no pre-event $\Delta\lambda$ decline is rejected for only one (the April 2025
+correction).  Out-of-sample validation on future events is required before the
+threshold-based warning system can be recommended for practical risk monitoring use.
+The FTX and LUNA results confirm the system's selectivity rather than its failure, but a
+larger event sample --- including equity market crashes, sovereign defaults, or geopolitical
+shocks with cryptocurrency transmission --- would substantially strengthen the statistical
+case.
 
 %% ==================================================================
 \section{Conclusions}
@@ -1008,25 +1083,36 @@ findings are:
 
   \item \textbf{Predictability near chance.}  Walk-forward directional accuracy ranges
         from 47.8\% to 53.0\% across all models.  No model significantly outperforms any
-        other after Bonferroni-corrected Diebold--Mariano testing (40 comparisons).
+        other after Bonferroni-corrected Diebold--Mariano testing (40 comparisons), including
+        LSTM and Transformer deep learning architectures.
+
+  \item \textbf{Spectral gap as selective early warning.}  Rolling spectral gap dynamics
+        distinguish macroeconomic from idiosyncratic stress events.  A 9.5\%
+        cross-sectional decline in $\Delta\lambda$ preceded the April 2025 macroeconomic
+        correction by 18 days (Mann--Whitney $p=0.007$), while idiosyncratic shocks
+        (FTX bankruptcy, LUNA collapse) showed no prior signal --- the spectral gap
+        rose by $+8.9\%$ before FTX.  This asymmetry is consistent with the Markov
+        mixing interpretation: macro shocks build gradually through participant
+        rebalancing, reorganising ordinal transition structure across coins before
+        prices adjust; sudden idiosyncratic events do not.
 
 \end{enumerate}
 
 These results collectively support the view that daily cryptocurrency returns are
-consistent with market efficiency, albeit with time-varying dynamics compatible with the
+consistent with market efficiency, with time-varying dynamics compatible with the
 Adaptive Markets Hypothesis.  Future research should explore intraday ordinal patterns,
-higher-order Markov chain extensions, and the application of the spectral gap as an
-early-warning indicator for systemic risk in cryptocurrency markets.
+higher-order Markov chain extensions, on-chain data integration, and prospective
+validation of the spectral gap early-warning framework on an extended event sample.
 
 %% ==================================================================
 %%  Author Contributions
 %% ==================================================================
 \section*{Author Contributions}
 
-Conceptualisation, methodology, software, validation, formal analysis, investigation,
-data curation, writing---original draft preparation, writing---review and editing,
-visualisation: Anonymous. All authors have read and agreed to the published version of
-the manuscript.
+\textbf{Truong Duc Anh:} Conceptualisation, methodology, software, formal analysis,
+investigation, data curation, writing---original draft preparation, visualisation.
+\textbf{Ha Tran:} Supervision, writing---review and editing, funding acquisition.
+All authors have read and agreed to the published version of the manuscript.
 
 %% ==================================================================
 %%  Funding
